@@ -71,11 +71,35 @@ export const projects: Project[] = [
       "Traefik and the backup runner for each VPS server — TLS for *.flyindycenter.com with one Let's Encrypt wildcard, routing to every app container on its server — deployed by GitHub Actions to every server. Also holds the example app every VPS-hosted repository copies, and each server's base setup.",
   },
   {
-    name: "vnas-discord-bot",
-    repo: "https://github.com/Indy-Center/vnas-discord-bot",
+    name: "indy-larry",
+    repo: "https://github.com/Indy-Center/indy-larry",
     status: "active",
     summary:
-      "Discord bot that keeps one embed per Indy Center facility up to date with who's staffed on vNAS, polling the controller feed every 30 seconds. The first app deployed to the Vanderbilt VPS through the docker-infrastructure pipeline.",
+      "Discord bot that keeps one embed per Indy Center facility up to date with who's staffed on vNAS, polling the controller feed every 30 seconds. Runs on ALEXANDRIA. Its Worker (worker/) sends Discord messages for other Workers and runs the role sync.",
+  },
+  {
+    name: "payload",
+    repo: "https://github.com/Indy-Center/payload",
+    status: "active",
+    url: "https://cms.flyindycenter.com",
+    summary:
+      "The Payload content management system, run in Docker on ALEXANDRIA. Staff edit content in its admin panel — courseware, partners — and other Indy Center sites read it over its REST API.",
+  },
+  {
+    name: "postiz",
+    repo: "https://github.com/Indy-Center/postiz",
+    status: "active",
+    url: "https://social.flyindycenter.com",
+    summary:
+      "Social media scheduler the events team uses to draft, schedule and publish posts to Discord, YouTube, Facebook and Instagram. Runs Postiz's published image in Docker on ALEXANDRIA, as a trial deployment.",
+  },
+  {
+    name: "moodle",
+    repo: "https://github.com/Indy-Center/moodle",
+    status: "active",
+    url: "https://moodle.flyindycenter.com",
+    summary:
+      "Moodle, Indy Center's learning management system, run in Docker on ALEXANDRIA. Students and instructors use its web pages; people sign in with Moodle's own accounts, not with identity.",
   },
   {
     name: "teamspeak-server",
@@ -134,10 +158,10 @@ export const projects: Project[] = [
   {
     name: "wiki",
     repo: "https://github.com/Indy-Center/wiki",
-    status: "deprecated",
-    replacedBy: "library (planned, no repo yet)",
+    status: "active",
+    url: "https://wiki.flyindycenter.com",
     summary:
-      "Wiki.js instance on the ALEXANDRIA VPS server, deployed and backed up like every other VPS app, and still the live knowledge base for controller-facing documentation. Content has been exported to markdown; its replacement has not been built.",
+      "The Indy Center Wiki: the official Wiki.js 2 image on ALEXANDRIA, with its data in Docker volumes and backed up nightly. Editors change the wiki in the wiki itself; the repository holds only how it runs.",
   },
   {
     name: "vatsim-data-ingestor",
@@ -181,13 +205,6 @@ export const projects: Project[] = [
     status: "scaffold",
     summary:
       "Fork of ZTL ARTCC's training scheduler. No Indy Center commits, no deployment, and nothing references it — an evaluation that was never adopted.",
-  },
-  {
-    name: "indy-moodle",
-    repo: "https://github.com/Indy-Center/indy-moodle",
-    status: "scaffold",
-    summary:
-      "Empty repository created September 2026. Intended as a Moodle LMS instance; nothing built yet.",
   },
   {
     name: "vatsim-radar-zidsectors",
