@@ -120,7 +120,7 @@ Check its ed25519 fingerprint against the one the provider's console shows (`ssh
 
 Limit each to **Selected repositories**: `docker-infrastructure`, plus each app that will run on the server. A deploy key can do anything `deploy` can, and `deploy` is in the `docker` group, so it's as good as root on that server.
 
-**Add it to `docker-infrastructure`'s server list.** In a pull request, add the prefix to `server:` in `.github/workflows/build-and-deploy.yml` (`[VANDERBILT, ALEXANDRIA]` today).
+**Add it to `docker-infrastructure`'s server list.** In a pull request, add the prefix to `server:` in `.github/workflows/build-and-deploy.yml` (`[ALEXANDRIA]` today).
 
 _Undo:_ remove the prefix from the list, delete the four settings, and take the IP off the allow-list.
 
@@ -129,10 +129,6 @@ _Undo:_ remove the prefix from the list, delete the four settings, and take the 
 **Check the certificate first (optional).** **Actions → Staging certificate check → Run workflow**, with the server's prefix. It starts a throwaway Traefik on the server, asks Let's Encrypt's staging service for the wildcard certificate, and removes everything after. It proves the SSH settings, the token and its allow-list together, without touching anything live, in under a minute.
 
 **Merge the server list pull request.** Build and Deploy runs once per server. On the new one it writes Traefik's Cloudflare token, starts Traefik, and installs the backup runner with its secrets (rclone's `r2:` remote, the age key, the webhooks), its crontab entry and the `backups` command. It copies `host/` and `app-dns/` too. The other servers get the same Traefik again, with no change, so their sites stay up.
-
-:::note[Until the `frontend` network is retired]
-Traefik's config still names `frontend`, the network the droplet's old Traefik used, so a new server's first deploy fails with `network frontend declared as external, but could not be found`. Make it empty, as `deploy`, then re-run the failed job: `docker network create frontend`. Nothing uses it since the wiki moved, and it comes out of Traefik's config with the droplet's retirement.
-:::
 
 _You should see_ every server's job go green. Then on the new server:
 
@@ -176,7 +172,7 @@ Apps with no data, like Postiz and Moodle when they started, just deploy to the 
 
 **Each app moved a little differently:**
 
-- **The wiki** came from the droplet's old setup, off the pipeline, so its freeze was a checked SQLite copy taken by hand rather than `backups now`, restored with its own `restore.sh` ([Recover one app](/operations/recover-one-app/#the-wiki)).
+- **The wiki** wasn't on the pipeline yet, so its freeze was a checked SQLite copy taken by hand rather than `backups now`, restored with its own `restore.sh` ([Recover one app](/operations/recover-one-app/#the-wiki)).
 - **TeamSpeak** is reached directly, not through Traefik, so it needs its ports first ([below](#10-teamspeaks-ports)), and anything that names the old IP rather than the hostname has to change.
 - **indy-larry** must never start empty, and two copies must never run at once ([Recover one app](/operations/recover-one-app/#indy-larry)). It froze with `docker compose stop` before its backup, and its deploy created the bot without starting it until the restore did.
 
@@ -186,10 +182,10 @@ Apps with no data, like Postiz and Moodle when they started, just deploy to the 
 
 Each app has its own DNS record, a **CNAME to its server's own name** (`<name>.flyzid.org`), not an A record to the IP, so an IP change is one record to fix. New records are DNS-only, since Traefik serves the certificate itself; a few older ones, the CMS's and the wiki's, are proxied through Cloudflare, and a move keeps whichever an app has.
 
-- **A new app** gets its record from its deploy. The DNS record step creates a missing CNAME to the server it deployed to, and never changes or deletes a record ([Deploying to the VPS servers](/patterns/vps-apps/#hostname-dns-and-certificate)).
-- **A moving app** already has a record, pointing at the old server, so the step only warns. Switch it by hand in Cloudflare, **DNS → Records**: make it a CNAME to the new server's name. Keep its proxy setting as it was. This is deliberate: a switch is one step of a move, done by a person, and a typo in an app's config can't take over another app's hostname.
+- **A new app** gets its record from its deploy, if its workflow has the example's DNS record step; none of the apps running today does. The step creates a missing CNAME to the server it deployed to, and never changes or deletes a record ([Deploying to the VPS servers](/patterns/vps-apps/#hostname-dns-and-certificate)).
+- **A moving app** already has a record, pointing at the old server, which the step would only warn about. Someone with Cloudflare access switches it by hand, **DNS → Records**: make it a CNAME to the new server's name. Keep its proxy setting as it was. This is deliberate: a switch is one step of a move, done by a person, and a typo in an app's config can't take over another app's hostname.
 
-There's no `*.flyindycenter.com` wildcard record any more. It pointed at the droplet, so a hostname with no record of its own quietly answered from there; it was deleted on 2026-11-23, once every live name had its own record. A hostname with no record now fails to resolve, which is the failure you want.
+There's no `*.flyindycenter.com` wildcard record, on purpose. A hostname with no record of its own fails to resolve, which is the failure you want; with a wildcard, it would quietly answer from whichever server the wildcard named.
 
 Lower a DNS-only record's TTL a day before switching it, and put it back after. A proxied record switches at once, whatever its TTL, since visitors only ever see Cloudflare's addresses.
 
@@ -207,16 +203,16 @@ Check a restored copy by connecting to the new server's IP directly, before DNS 
 
 ## 11. Retire the old server
 
-Once its apps have all moved and the new server has had a week of good backups, take out everything that still points at the old server. The first part ran for the droplet on 2026-11-23, the day its last app moved:
+Once its apps have all moved and the new server has had a week of good backups, take out everything that still points at the old server. An admin does the steps on the server; the rest need someone with Cloudflare access, an organization owner and the Infrastructure vault. On the day its last app moves:
 
 - **Check nothing is left.** As `deploy`: `ls ~/apps` is empty, and `docker ps` shows only Traefik.
 - **Turn off its runner,** as `deploy`: `crontab -e` and comment out the `# backup-runner` line. The same day, remove the server from the status Worker's `pings` key in Cloudflare KV, or the status page alerts every morning that its backups never finished.
-- **Delete any wildcard record first,** once every live hostname has its own record. Whatever still resolved through it shows up as broken, which is how the droplet's leftovers (`scheddy`, `voice`, `ts`) were found. Remove those too, until only the server's own record holds its IP.
+- **Delete any wildcard record first,** once every live hostname has its own record. Whatever still resolved through it shows up as broken, which is how you find leftovers. Remove those too, until only the server's own record holds its IP.
 - **Power it off,** and keep it, with its stopped apps, as the fallback for the week.
 
-Then, after the week (planned for the droplet on 2026-11-30):
+Then, after the week:
 
-- Drop its prefix from `docker-infrastructure`'s server list, and delete its four org settings (`VANDERBILT_HOST`, `VANDERBILT_KNOWN_HOSTS` and the rest).
+- Drop its prefix from `docker-infrastructure`'s server list, and delete its four org settings (`<SERVER>_HOST`, `<SERVER>_KNOWN_HOSTS` and the rest).
 - Take its IP off the Cloudflare DNS token's allow-list.
 - Delete its own DNS records and its deploy key in 1Password.
 - Destroy it, with its snapshots.
@@ -233,10 +229,12 @@ The status page shows the outage until DNS catches up. The firewall rules belong
 
 ## Looking after a server
 
-As your own account, with `sudo`. [`host/README.md`](https://github.com/Indy-Center/docker-infrastructure/blob/main/host/README.md) has each command.
+An admin's jobs, as your own account with `sudo`. Changes that start as a pull request can come from anyone; applying them can't. [`host/README.md`](https://github.com/Indy-Center/docker-infrastructure/blob/main/host/README.md) has each command.
 
 - **Apply a change to `host/`.** Make it in a pull request. Once merged, the deploy copies `host/` to every server set up from it, but never runs it, and each server's backup report counts the differences until an admin applies it. Run `sudo bash /home/deploy/host/apply.sh --check`, read what it would change, then run it without `--check`. Run it with `sudo` from your own account, not a root shell: its SSH guards check that you, and `deploy`, can still log in afterwards.
-- **Add an admin.** Add their username to `AllowUsers` in `host/` in a pull request. Then on each server, make their account in `sudo`, install the key they gave you directly (never from GitHub's list of their keys), apply the change, and have them log in and run `sudo -v`. Add their sudo password to 1Password as "`<SERVER>` — sudo (`<them>`)".
+- **Add an admin.** Someone who wants a login asks an existing admin, who agrees it with the tech team lead. Then that admin adds their username to `AllowUsers` in `host/` in a pull request. Then on each server, make their account in `sudo`, install the key they gave you directly (never from GitHub's list of their keys), apply the change, and have them log in and run `sudo -v`. Add their sudo password to 1Password as "`<SERVER>` — sudo (`<them>`)".
 - **Remove an admin.** Take them out of `AllowUsers` in a pull request, apply it on each server, then `sudo deluser --remove-home <them>`. Another admin does this: `apply.sh` won't let you remove yourself.
 - **Upgrade Docker,** about every quarter, at a quiet time: unhold its packages, install the new ones, then run `apply.sh`, which holds them again. `live-restore` keeps the containers running while the daemon restarts.
 - **Reboot** at a quiet time, away from the 07:00 UTC backups. The backup report says when one is needed, and an alert goes out after 14 days. Every app uses `restart: unless-stopped`, so they come back on their own.
+
+> **Why the deploy never applies `host/`.** A bad SSH change could lock everyone out, so a person applies it, watching, with a session already open. Considered, not chosen: GitHub Actions applying it, even by manual trigger, which needs a sudoers rule giving `deploy` root.

@@ -9,7 +9,7 @@ Every app on the VPS servers is backed up by one scheduled job per server, the *
 
 **The encryption key comes first.** Every backup is encrypted with one `age` key. Its source copy is the 1Password item "Backups — age encryption key" in the Infrastructure vault, and a copy sits on each server for the runner. Lose both the servers and that 1Password item and every backup is unreadable. Never replace the key to rotate it: backups made with the old key need the old key.
 
-**Status.** The runner, its report and alerts, the media copy, the weekly restore check and the helper commands are live on ALEXANDRIA, where every app now runs. Every app ships a recipe: the CMS, TeamSpeak, indy-larry, the wiki, Postiz and Moodle. The old droplet's runner was turned off on 2026-11-23, with the last move.
+**Status.** The runner, its report and alerts, the media copy, the weekly restore check and the helper commands are live on ALEXANDRIA, where every app runs, and every app ships a recipe.
 
 ## How it works
 
@@ -28,7 +28,7 @@ Three more jobs ride on the same runs:
 - **The restore check.** Sundays, after the 07:00 UTC backups. It loads the newest CMS backup into a throwaway Postgres 17 and checks every table holds at least the rows the recipe counted when the backup was taken. It proves the backup is good, not that the CMS's `restore.sh` works; the CMS's own CI tests that.
 - **The backup report.** Once a day, after the 07:00 UTC run, in tech-team-notifications: each app's result (backed up, failed, no data, no recipe), its last good backup and the space its backups use, each media bucket's size, and the last restore check. Then the runner pings the status page to say the day's backups finished.
 
-Anything that needs a person is an **alert**, in tech-team-alerts, straight away: a failed recipe, encryption or upload, an app with no recipe, a failed media copy or restore check. Everything else is only logged, in `~/backup-runner/logs/runner.log` on the server.
+Anything that needs a person is an **alert**, in tech-team-alerts, straight away: a failed recipe, encryption or upload, an app with no recipe, a failed media copy or restore check. [Alerts](/patterns/vps-apps/#alerts) says what to do about each. Everything else is only logged, in `~/backup-runner/logs/runner.log` on the server.
 
 Each server runs its own runner over its own apps, and all of them write to the same bucket, in folders named for the app rather than the server. So the report's title and every alert name the server (`Backups on alexandria for 2026-11-24`, `alexandria: Backup of …`), and an app moved to another server keeps its backup history: the new server's runner and helper commands see the old server's backups.
 
@@ -60,16 +60,7 @@ The runner never deletes anything; R2's lifecycle rules do. Its key can write to
 
 ## What's covered
 
-| App                | A backup holds                                                                                          | How often     |
-| ------------------ | ------------------------------------------------------------------------------------------------------- | ------------- |
-| `payload` (CMS)    | `payload.tar`: the whole database (`pg_dump`) and each table's row count. Uploads are in the media copy | Every 6 hours |
-| `teamspeak-server` | `teamspeak-server.tar.gz`: the SQLite database, which holds the server's identity, plus uploaded files  | Nightly       |
-| `indy-larry`       | `indy-larry-state.tar.gz`: the bot's state files                                                        | Nightly       |
-| `postiz`           | `postiz.tar`: its three databases and the uploads volume                                                | Nightly       |
-| `moodle`           | `moodle.tar`: the database and `moodledata`, without the caches                                         | Nightly       |
-| `wiki`             | `wiki.tar.gz`: the SQLite database and the `content` folder                                             | Nightly       |
-
-Each recipe takes a consistent copy while its app keeps running, and each app's own CI proves the round trip: add data, back up, wipe, restore, check the data is back.
+Every app, by its own recipe; the top of each `deploy/backup.sh` says what that app's backup holds. Each recipe takes a consistent copy while its app keeps running, and each app's own CI proves the round trip: add data, back up, wipe, restore, check the data is back.
 
 Not backed up, on purpose:
 
@@ -124,7 +115,7 @@ Each server's runner gets everything it needs from `docker-infrastructure`'s dep
 | `rclone.conf`                           | The runner's R2 key: writes `indy-center-backups`, reads the two CMS media buckets | Backups — R2 runner key             |
 | `report-webhook.url`                    | Discord webhook "Backups" in tech-team-notifications                               | Backups — Discord webhook (reports) |
 | `alert-webhook.url`                     | Discord webhook "Backup alerts" in tech-team-alerts                                | Backups — Discord webhook (alerts)  |
-| `status-ping.url`, `status-ping.secret` | The status page's "backup finished" endpoint, set by hand                          | Backups — status page ping secret   |
+| `status-ping.url`, `status-ping.secret` | The status page's "backup finished" endpoint and its secret                        | Backups — status page ping secret   |
 
 GitHub never shows a secret again after it's saved, so 1Password is the only place to read them back.
 
