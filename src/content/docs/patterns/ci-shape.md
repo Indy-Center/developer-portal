@@ -11,7 +11,7 @@ A project gets two workflows: `ci.yml` runs checks on every pull request and on 
 | -------------------- | ----------------------------------------------------------- | -------------------------------------------------------- | ---------------------------------- |
 | Cloudflare Workers   | Anything that can be a Worker                               | `wrangler-action`                                        | Default for new projects           |
 | VPS servers (Docker) | Long-running servers and self-hosted apps — Wiki.js, Moodle | rsync + `docker compose up -d` over SSH, to one server   | Active                             |
-| k3s cluster (ArgoCD) | `controller-tools` only                                     | Push an image to GHCR; ArgoCD Image Updater rolls it out | Being phased out — no new projects |
+| k3s cluster (ArgoCD) | `controller-tools`, since replaced by `ict`                 | Push an image to GHCR; ArgoCD Image Updater rolls it out | Being phased out — no new projects |
 
 Start with a Worker. Reach for the VPS when the thing needs a long-running process or is someone else's software shipped as a container. Don't start anything new on k3s.
 
@@ -151,7 +151,7 @@ Copy the whole workflow rather than this excerpt; it reads the app name from the
 
 ## Deploy to k3s
 
-The k3s cluster is being phased out. It runs one maintained service, `controller-tools` at `tools.flyindycenter.com`, and goes away once its Workers rewrite, `tools`, replaces it. This section describes how that deploy works so it can be kept running; don't copy it.
+The k3s cluster is being phased out. Its one maintained service was `controller-tools` at `tools.flyindycenter.com`; `ict`, a Worker, took over that address in December 2026. `controller-tools` still runs on the cluster with no hostname pointing at it. This section describes how its deploy works for as long as the cluster is up; don't copy it.
 
 `controller-tools` has no `ci.yml`. Its workflows only build images and push them to GHCR:
 

@@ -61,7 +61,7 @@ export const projects: Project[] = [
     repo: "https://github.com/Indy-Center/infrastructure",
     status: "active",
     summary:
-      "GitOps repository (ArgoCD + Kustomize) for the k3s cluster — ingress, cert-manager, sealed secrets, and manifests for every Kubernetes-hosted service. The cluster is being phased out: it takes no new services and goes away once tools replaces controller-tools.",
+      "GitOps repository (ArgoCD + Kustomize) for the k3s cluster — ingress, cert-manager, sealed secrets, and manifests for every Kubernetes-hosted service. The cluster is being phased out: it takes no new services, and ict replaced controller-tools, the last one it served to members.",
   },
   {
     name: "docker-infrastructure",
@@ -134,10 +134,17 @@ export const projects: Project[] = [
     name: "controller-tools",
     repo: "https://github.com/Indy-Center/controller-tools",
     status: "deprecated",
-    url: "https://tools.flyindycenter.com",
-    replacedBy: "tools",
+    replacedBy: "ict",
     summary:
-      "The current ATC tools web app at tools.flyindycenter.com — airspace map, restrictions, charts search. Built as a Docker image and deployed on the k3s cluster via ArgoCD. The only cluster service still maintained.",
+      "The old ATC tools web app — airspace map, restrictions, charts search — at tools.flyindycenter.com until ict took over that address in December 2026. A Docker image deployed on the k3s cluster via ArgoCD; it still runs there, with no hostname pointing at it.",
+  },
+  {
+    name: "ict",
+    repo: "https://github.com/Indy-Center/ict",
+    status: "active",
+    url: "https://tools.flyindycenter.com",
+    summary:
+      "SvelteKit app serving tools.flyindycenter.com — a launcher for the vNAS tools, Charts and the wiki, and a routing watch list that flags departures needing a reroute. Reads the signed-in member's session from identity. Replaced controller-tools, and redirects its old /charts, /airspace and /restrictions pages.",
   },
   {
     name: "tools",
@@ -145,7 +152,7 @@ export const projects: Project[] = [
     status: "scaffold",
     url: "https://app.controller.tools",
     summary:
-      "The Cloudflare Workers rewrite of controller-tools, deployed to app.controller.tools. Ships the airspace restrictions viewer.",
+      "An earlier Cloudflare Workers rewrite of controller-tools, deployed to app.controller.tools. Ships the airspace restrictions viewer. ict, not this, replaced controller-tools.",
   },
   {
     name: "docs",

@@ -12,7 +12,7 @@ Indy Center runs on Cloudflare Workers. One of them, `identity`, owns auth; `cha
 Nearly everything runs on Cloudflare Workers. The exceptions:
 
 - **VPS servers.** Apps that need a long-running server or are someone else's software in a container — Wiki.js today. They all run on ALEXANDRIA, at Hostinger. One Traefik on each server, deployed from `docker-infrastructure`, serves a Let's Encrypt wildcard for `*.flyindycenter.com` and routes to the apps on that server; every app runs on one server and deploys itself there from its own repository over SSH, and DNS sends each hostname to its server. [Deploying to the VPS servers](/patterns/vps-apps/) covers adding one, and [Operations](/operations/backups/) how they're backed up.
-- **k3s cluster.** Being phased out. It still runs `controller-tools`, the older ATC tools app at `tools.flyindycenter.com`, and nothing new goes on it. It goes away once `controller-tools`' Workers rewrite, `tools` at `app.controller.tools`, replaces it; that rewrite exists but is early.
+- **k3s cluster.** Being phased out, and nothing new goes on it. It ran `controller-tools`, the older ATC tools app, at `tools.flyindycenter.com` until December 2026, when `ict`, a Worker, took over that address. `controller-tools` still runs on the cluster, but no hostname points at it.
 
 ## Identity
 
